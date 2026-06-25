@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N1ヒアリングシート（分岐図・入力式）</title>
+<style>
+  :root{
+    --ink:#23231f; --muted:#6b6a64; --line:#d9d7cd; --bg:#faf9f4;
+    --gray:#f1efe8; --grayb:#888780;
+    --teal:#e1f5ee; --tealb:#0f6e56;
+    --purple:#eeedfe; --purpleb:#534ab7;
+    --coral:#faece7; --coralb:#993c1d;
+    --blue:#e6f1fb; --blueb:#185fa5;
+    --green:#eaf3de; --greenb:#3b6d11;
+    --amber:#faeeda; --amberb:#854f0b;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:"Yu Gothic UI","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);
+    background:var(--bg);line-height:1.7;margin:0;padding:24px;max-width:920px;margin:0 auto;}
+  h1{font-size:22px;font-weight:600;margin:0 0 4px;}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 16px;}
+  .toolbar{position:sticky;top:0;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);
+    margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;z-index:5;}
+  button{font:inherit;font-size:14px;padding:7px 14px;border:1px solid var(--line);background:#fff;
+    border-radius:8px;cursor:pointer;color:var(--ink);}
+  button:hover{border-color:var(--grayb);}
+  button.primary{background:var(--purpleb);color:#fff;border-color:var(--purpleb);}
+  .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+  .meta label{font-size:13px;color:var(--muted);display:block;margin-bottom:3px;}
+  .meta input,.meta select{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;}
+  .station{border:1px solid var(--line);border-radius:12px;background:#fff;padding:16px 18px;margin-bottom:16px;}
+  .station h2{font-size:17px;font-weight:600;margin:0 0 2px;display:flex;align-items:center;gap:8px;}
+  .tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;}
+  .t-gray{background:var(--gray);color:var(--grayb);}
+  .t-teal{background:var(--teal);color:var(--tealb);}
+  .t-purple{background:var(--purple);color:var(--purpleb);}
+  .t-coral{background:var(--coral);color:var(--coralb);}
+  .t-blue{background:var(--blue);color:var(--blueb);}
+  .t-green{background:var(--green);color:var(--greenb);}
+  .ask{font-size:15px;margin:8px 0 4px;}
+  .ask b{font-weight:600;}
+  .branch{border-left:3px solid var(--line);padding:6px 0 6px 12px;margin:8px 0;font-size:14px;}
+  .branch.go{border-color:var(--greenb);}
+  .branch.wall{border-color:var(--amberb);background:var(--amber);border-radius:0 8px 8px 0;}
+  .branch.note{border-color:var(--grayb);}
+  .branch .lead{font-weight:600;}
+  .branch.wall .lead{color:var(--amberb);}
+  .followups{color:var(--muted);font-size:13.5px;margin:3px 0 0;padding-left:16px;}
+  .followups li{margin:1px 0;}
+  textarea{width:100%;font:inherit;font-size:14px;padding:10px;border:1px solid var(--line);
+    border-radius:8px;background:#fffdf7;resize:vertical;min-height:70px;margin-top:8px;}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:5px;}
+  .judge{border:2px solid var(--purpleb);border-radius:12px;background:#fff;padding:16px 18px;}
+  .judge h2{color:var(--purpleb);}
+  .gates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0;}
+  .gatebox{border:1px solid var(--line);border-radius:8px;padding:10px;}
+  .gatebox label{font-weight:600;font-size:14px;}
+  .gatebox .opts{margin-top:6px;font-size:14px;}
+  .result{margin-top:10px;padding:10px 12px;background:var(--purple);border-radius:8px;color:var(--purpleb);font-size:15px;}
+  .legend{font-size:13px;color:var(--muted);margin:10px 0 20px;}
+  .legend span{display:inline-block;margin-right:14px;}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle;margin-right:4px;}
+  @media print{.toolbar{display:none;}body{background:#fff;}textarea{background:#fff;}}
+  @media(max-width:640px){.meta,.gates{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<h1>N1ヒアリングシート（分岐図・入力式）</h1>
+<p class="sub">下川町シビックプライド／対話型ヒアリング　─　相手の答えで「次に聞くこと」が分かる地図。メモ欄に書き込みながら進める。</p>
+
+<div class="toolbar">
+  <button class="primary" onclick="saveLocal()"><span>保存（この端末）</span></button>
+  <button onclick="window.print()">印刷／PDF</button>
+  <button onclick="exportText()">テキスト書き出し</button>
+  <button onclick="clearAll()">入力クリア</button>
+  <span id="status" style="align-self:center;color:var(--muted);font-size:13px;"></span>
+</div>
+
+<div class="legend">
+  <span><i class="dot" style="background:#3b6d11"></i>関門クリア（次へ）</span>
+  <span><i class="dot" style="background:#854f0b"></i>壁で停滞＝介入余地（深掘り）</span>
+  <span><i class="dot" style="background:#888780"></i>分岐・補足</span>
+</div>
+
+<div class="meta">
+  <div><label>日付</label><input id="m_date" type="date"></div>
+  <div><label>対象者（イニシャル等）</label><input id="m_name" type="text" placeholder="例：A.Tさん"></div>
+  <div><label>事前の類型仮説</label>
+    <select id="m_hypo">
+      <option value="">（選択）</option>
+      <option>①王道体現層</option>
+      <option>②行動の壁（愛着AID高・参画低）</option>
+      <option>③自分事化の壁（愛着高・AID低）</option>
+      <option>④文化ドリブン層</option>
+      <option>⑤反証（元住民・転出検討）</option>
+    </select>
+  </div>
+  <div><label>属性（年代／移住or生え抜き／居住年数）</label><input id="m_attr" type="text" placeholder="例：30代／移住5年"></div>
+  <div><label>場所</label><input id="m_place" type="text" placeholder="例：◯◯カフェ"></div>
+  <div><label>反証可能性メモ（仮説は仮説）</label><input id="m_rev" type="text" placeholder="例：違う類型かも、と思ったら記入"></div>
+</div>
+
+<!-- ① 入り口 -->
+<div class="station">
+  <h2><span class="tag t-gray">① 入り口</span> まずは雑談で温める</h2>
+  <p class="ask"><b>聞く：</b>「最近、町でなんか面白いことありました？」「下川とはどんなきっかけで？」</p>
+  <div class="branch note"><span class="lead">コツ</span>：専門用語は禁句。自分の話も少し混ぜる。「教えてもらいに来た」スタンスで。</div>
+  <textarea id="s1" placeholder="来歴・第一印象・場の空気などをメモ"></textarea>
+</div>
+
+<!-- ② 愛着 -->
+<div class="station">
+  <h2><span class="tag t-teal">② 愛着</span> 暮らしの「いいな」をさぐる</h2>
+  <p class="ask"><b>聞く：</b>「最近の暮らしで『あ、いいな』って思った瞬間ありました？」</p>
+  <div class="branch go"><span class="lead">→ 答えが出たら</span>：「具体的にどんなとき？」 → それは <b>人</b>？ <b>場所</b>？ <b>食べ物・季節のもの</b>？（＝共生／自然／食のどれが起爆剤か印をつける）</div>
+  <div class="branch wall"><span class="lead">→「特にない／わからない」なら</span>：無理せず逆を聞く →「逆に、ちょっとしんどいなって思うことは？」（阻害要因メモへ）</div>
+  <textarea id="s2" placeholder="「いいな」の中身（人/場所/食）・しんどいこと"></textarea>
+</div>
+
+<!-- ③ 共生 -->
+<div class="station">
+  <h2><span class="tag t-purple">③ 共生</span> 人との関わり（最重要ハブ）</h2>
+  <p class="ask"><b>聞く：</b>「最近よく顔合わせる人ってどんな人？」「この人いるから大丈夫って思える人います？」</p>
+  <div class="branch note"><span class="lead">混在地域ならでは</span>：「移住してきた人と、もとから居る人って距離感どうです？」</div>
+  <ul class="followups">
+    <li>つながりは「仲が良い」止まり？それとも「自分はこの一部だ」感覚まで？（後者ならゲート1に近い）</li>
+  </ul>
+  <textarea id="s3" placeholder="誰と・どんな関わり・助け合いのエピソード"></textarea>
+</div>
+
+<!-- ④ AID = ゲート1 -->
+<div class="station">
+  <h2><span class="tag t-coral">④ アイデンティティ</span> ＝ 関門1（愛着→自分事化）</h2>
+  <p class="ask"><b>聞く：</b>「自分のこと『下川の人』って思う瞬間あります？　それともまだちょっと違う感じ？」</p>
+  <div class="branch go"><span class="lead">→「思う」＝関門1クリア</span>：転機を掘る →「いつからそう思うように？」「きっかけって何かありました？」 → ⑤へ
+    <ul class="followups"><li>「下川（客体）」から「私たち（主体）」に変わった出来事は？</li></ul>
+  </div>
+  <div class="branch wall"><span class="lead">→「まだ違う／思わない」＝【③自分事化の壁】で停滞</span>
+    <ul class="followups">
+      <li>「どういうときに『違うな』って感じます？」（移住者意識／一時滞在意識／距離を取りたい）</li>
+      <li>「何があったら『下川の人』って思えそう？」</li>
+      <li>愛着は「場所」へ？「人」へ？（中身を確認）</li>
+    </ul>
+  </div>
+  <textarea id="s4" placeholder="思う/思わない・その理由・転機（いつ・何が）"></textarea>
+</div>
+
+<!-- ⑤ 参画 = ゲート2 -->
+<div class="station">
+  <h2><span class="tag t-blue">⑤ 参画</span> ＝ 関門2（自分事化→行動）</h2>
+  <p class="ask"><b>聞く：</b>「町のことで、何かやってる／やってみたいことってあります？」</p>
+  <div class="branch go"><span class="lead">→「やってる」＝関門2クリア（①王道）</span>：「始めたきっかけは？　誰かに誘われた？　自分から？」（＝行動の点火装置を特定）</div>
+  <div class="branch wall"><span class="lead">→「やりたいけど、やれてない」＝【②行動の壁】★施策の本命</span>
+    <ul class="followups">
+      <li>「やれてないのは何でだと思います？」（時間／情報がない／人間関係／気おくれ／役割が見えない）</li>
+      <li>「どんな声のかけられ方なら動きます？」「誰に誘われたら？」</li>
+    </ul>
+  </div>
+  <div class="branch note"><span class="lead">→「特にやりたいと思わない」＝【反証寄り】</span>：「それはなんでだろう？」（"やりたくない"のか"やれない"のかを分ける）</div>
+  <textarea id="s5" placeholder="やってる/やりたいけど/思わない・阻害要因・効きそうな誘い方"></textarea>
+</div>
+
+<!-- ⑥ 持続 -->
+<div class="station" style="opacity:.92;">
+  <h2><span class="tag t-green">⑥ 持続願望</span> しめ（未来への思い）</h2>
+  <p class="hint" style="margin:0 0 4px;">※類型判定には使わない。参画の経路外（終端）だが「住み続けたい＝定住意向」に直結するので文脈として取る。前向きに締める一問。</p>
+  <p class="ask"><b>聞く：</b>「10年後の下川に残ってたら嬉しいもの、なんですか？」「子どもに残したい・伝えたいものは？」</p>
+  <div class="branch note"><span class="lead">投影法も有効</span>：「下川を一言で人に例えると？」「もしなくなったら何を失う？」</div>
+  <textarea id="s6" placeholder="残したいもの・未来への思い（自然/文化など）"></textarea>
+</div>
+
+<!-- 判定 -->
+<div class="judge">
+  <h2>会話のあとで：4軸（高/低）を選ぶ → 8タイプに自動分類</h2>
+  <p class="hint">※ヒアリング中は判定しない。終わってから、語りを思い出して各軸の高/低を埋める。事前仮説とズレてもOK（ズレ自体が発見）。「中」は低寄りで判定。</p>
+  <div class="gates">
+    <div class="gatebox">
+      <label>共生（つながり）<span style="color:var(--purpleb);font-weight:400;font-size:12px;">ハブ</span></label>
+      <div class="opts">
+        <label><input type="radio" name="c" value="高"> 高</label>
+        <label><input type="radio" name="c" value="低"> 低</label>
+      </div>
+    </div>
+    <div class="gatebox">
+      <label>愛着（好き・居心地）</label>
+      <div class="opts">
+        <label><input type="radio" name="a" value="高"> 高</label>
+        <label><input type="radio" name="a" value="低"> 低</label>
+      </div>
+    </div>
+    <div class="gatebox">
+      <label>アイデンティティ（自分は下川の人）</label>
+      <div class="opts">
+        <label><input type="radio" name="i" value="高"> 高</label>
+        <label><input type="radio" name="i" value="低"> 低</label>
+      </div>
+    </div>
+    <div class="gatebox">
+      <label>参画（実際に動いている）</label>
+      <div class="opts">
+        <label><input type="radio" name="p" value="高"> 高</label>
+        <label><input type="radio" name="p" value="低"> 低</label>
+      </div>
+    </div>
+  </div>
+  <div class="result" id="result">→ 4軸すべて選ぶと、推定タイプが表示されます。</div>
+  <textarea id="s_insight" placeholder="インサイト：この人で見えた『何が転機になったか／何が一歩を止めているか』＝施策の種"></textarea>
+  <p class="hint">この欄が施策のタネ。後で「誰に・どの関門に・どんな介入を」へ変換する（02_一気通貫設計.md）。</p>
+</div>
+
+<script>
+var FIELDS=["m_date","m_name","m_hypo","m_attr","m_place","m_rev","s1","s2","s3","s4","s5","s6","s_insight"];
+var AXES=["c","a","i","p"];
+var TYPES={
+  2:{n:"② 愛着経由成功型",pri:"最優先",t:"つながり→愛着→ID→参画の成功例。理想形の基準。"},
+  3:{n:"③ ID直行成功型",pri:"最優先",t:"つながり→ID→参画（愛着を経由しない）の成功例＝文化ドリブン。"},
+  4:{n:"④ 自分ごと止まり型",pri:"最優先",t:"IDはあるのに動かない理由（ゲート2）。★施策の本命。"},
+  5:{n:"⑤ 愛着止まり型",pri:"最優先",t:"好きだが自分ごと化しない理由（ゲート1）。"},
+  6:{n:"⑥ 関係止まり型",pri:"高価値",t:"つながりがあるのに愛着・IDに変わらない理由。ハブ不発。"},
+  7:{n:"⑦ 義務・役割参画型",pri:"高価値",t:"IDは低いが動いている理由（義務・頼まれごと・負担？）。SEMへの反証ケース。"},
+  8:{n:"⑧ 低接続型",pri:"取れたら",t:"つながりも愛着もIDも参画も弱い理由。floor把握（語り薄め・リクルート困難）。"}
+};
+function val(n){var x=document.querySelector('input[name="'+n+'"]:checked');return x?x.value:"";}
+function key(){return "n1_"+(document.getElementById("m_name").value||"noname")+"_"+(document.getElementById("m_date").value||"nodate");}
+function typeKey(){
+  var c=val("c"),a=val("a"),i=val("i"),p=val("p");
+  if(!c||!a||!i||!p)return null;
+  if(p=="高"){ return (i=="高")?((a=="高")?2:3):7; }
+  if(i=="高")return 4;
+  if(a=="高")return 5;
+  return (c=="高")?6:8;
+}
+function collect(){var o={};FIELDS.forEach(function(f){o[f]=document.getElementById(f).value;});
+  AXES.forEach(function(g){o[g]=val(g);});
+  var k=typeKey();o.type=k?TYPES[k].n:"";return o;}
+function saveLocal(){try{localStorage.setItem(key(),JSON.stringify(collect()));setStatus("保存しました（"+key()+"）");}catch(e){setStatus("保存失敗："+e.message);}}
+function setStatus(t){document.getElementById("status").textContent=t;}
+function clearAll(){if(!confirm("入力内容を消去します。よいですか？"))return;FIELDS.forEach(function(f){document.getElementById(f).value="";});
+  AXES.forEach(function(g){var c=document.querySelector('input[name="'+g+'"]:checked');if(c)c.checked=false;});judge();setStatus("クリアしました");}
+function judge(){
+  var r=document.getElementById("result");var k=typeKey();
+  if(!k){r.innerHTML="→ 4軸すべて選ぶと、推定タイプが表示されます。";return;}
+  var d=TYPES[k];
+  r.innerHTML="<b>"+d.n+"</b>　<span style=\"font-size:13px;\">［"+d.pri+"］</span><br>深掘りテーマ："+d.t;
+}
+function exportText(){
+  var o=collect();
+  var labels={m_date:"日付",m_name:"対象者",m_hypo:"事前仮説",m_attr:"属性",m_place:"場所",m_rev:"反証可能性",
+    s1:"①入り口",s2:"②愛着",s3:"③共生",s4:"④アイデンティティ",s5:"⑤参画",s6:"⑥持続願望",
+    c:"［軸］共生",a:"［軸］愛着",i:"［軸］アイデンティティ",p:"［軸］参画",type:"推定タイプ",s_insight:"インサイト"};
+  var lines=["# N1ヒアリング記録",""];
+  for(var k in labels){lines.push("## "+labels[k]);lines.push(o[k]||"（未記入）");lines.push("");}
+  var blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="N1_"+(o.m_name||"noname")+"_"+(o.m_date||"")+".txt";a.click();
+}
+document.addEventListener("change",function(e){if(AXES.indexOf(e.target.name)>=0)judge();});
+window.addEventListener("load",function(){
+  if(!document.getElementById("m_date").value){document.getElementById("m_date").valueAsDate=new Date();}
+  judge();
+});
+</script>
+</body>
+</html>
